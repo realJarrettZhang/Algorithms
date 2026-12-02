@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>algorithms.book — Algorithms: An Outline</title>
+        <style>
+            :root
+            {
+                --bg:#0d1117;
+                --panel:#161b22;
+                --panel2:#1c2128;
+                --line:#30363d;
+                --fg:#c9d1d9;
+                --dim:#6e7681;
+                --ac:#3fb950;
+                --c:#58a6ff;
+                --y:#d29922;
+                --p:#bc8cff;
+                --sel:#1f2a1f;
+            }
+            *
+            {
+                box-sizing:border-box;
+            }
+            body
+            {
+                margin:0;
+                padding-bottom:56px;
+                background:var(--bg);
+                color:var(--fg);
+                font:
+                    14.5px/1.7'JetBrains Mono',
+                    'Fira Code',
+                    Menlo,
+                    Consolas,
+                    'PingFang SC',
+                    'Microsoft YaHei',
+                    monospace;
+            }
+            .term
+            {
+                position:relative;
+                max-width:1020px;
+                margin:32px auto;
+                border:1px solid var(--line);
+                border-radius:10px;
+                overflow:hidden;
+                background:var(--panel);
+            }
+            .bar
+            {
+                display:flex;
+                gap:8px;
+                align-items:center;
+                padding:10px 14px;
+                background:var(--panel2);
+                border-bottom:1px solid var(--line);
+                color:var(--dim);
+                font-size:13px;
+            }
+            .bar i
+            {
+                width:12px;
+                height:12px;
+                border-radius:50%;
+                display:inline-block;
+            }
+            .bar i:nth-child(1)
+            {
+                background:#ff5f56;
+            }
+            .bar i:nth-child(2)
+            {
+                background:#ffbd2e;
+            }
+            .bar i:nth-child(3)
+            {
+                background:#27c93f;
+            }
+            .bar span
+            {
+                margin-left:10px;
+            }
+            .body
+            {
+                padding:22px 26px 30px;
+            }
+            pre.ascii
+            {
+                color:var(--ac);
+                font-size:13px;
+                line-height:1.15;
+                margin:0 0 16px;
+                overflow-x:auto;
+            }
+            .pr
+            {
+                color:var(--ac);
+            }
+            .pr b
+            {
+                color:var(--c);
+            }
+            .dim
+            {
+                color:var(--dim);
+            }
+            .kw
+            {
+                color:var(--p);
+            }
+            .str
+            {
+                color:var(--y);
+            }
+            .str a
+            {
+                color:inherit;
+                text-decoration:none;
+            }
+            .out
+            {
+                margin:6px 0 18px;
+            }
+            #boot
+            {
+                min-height:120px;
+                color:var(--dim);
+            }
+            #boot .ok
+            {
+                color:var(--ac);
+            }
+            .hidden
+            {
+                display:none;
+            }
+            .resume
+            {
+                margin:4px 0 16px;
+            }
+            .resume a
+            {
+                color:var(--c);
+            }
+            .tools
+            {
+                display:flex;
+                gap:10px;
+                margin:6px 0 10px;
+            }
+            input
+            {
+                flex:1;
+                min-width:0;
+                background:var(--bg);
+                border:1px solid var(--line);
+                border-radius:6px;
+                color:var(--fg);
+                padding:9px 12px;
+                font:inherit;
+            }
+            input:focus
+            {
+                outline:1px solid var(--c);
+            }
+            button
+            {
+                background:var(--bg);
+                border:1px solid var(--line);
+                border-radius:6px;
+                color:var(--dim);
+                padding:0 12px;
+                font:inherit;
+                font-size:12.5px;
+                cursor:pointer;
+            }
+            button:hover
+            {
+                color:var(--fg);
+                border-color:var(--dim);
+            }
+            table
+            {
+                width:100%;
+                border-collapse:collapse;
+            }
+            th
+            {
+                text-align:left;
+                color:var(--dim);
+                font-weight:400;
+                border-bottom:1px solid var(--line);
+                padding:6px 8px;
+                font-size:12.5px;
+                white-space:nowrap;
+            }
+            td
+            {
+                padding:2px 8px;
+                vertical-align:baseline;
+                border-bottom:1px dashed color-mix(in srgb, var(--line) 55%, transparent);
+            }
+            tr.chap td
+            {
+                padding-top:14px;
+                border-bottom:1px solid var(--line);
+                font-weight:700;
+                color:var(--ac);
+                cursor:pointer;
+                user-select:none;
+            }
+            tr.chap .roman
+            {
+                color:var(--y);
+                margin:0 0.7em 0 0.3em;
+            }
+            tr.chap .tg
+            {
+                display:inline-block;
+                width:1em;
+                color:var(--dim);
+            }
+            tr.sel td:first-child
+            {
+                box-shadow:inset 3px 0 var(--ac);
+            }
+            tr.sel td
+            {
+                background:var(--sel);
+            }
+            .id
+            {
+                color:var(--y);
+                white-space:nowrap;
+                width:5em;
+            }
+            .tr
+            {
+                color:var(--dim);
+                white-space:pre;
+            }
+            .tt
+            {
+                white-space:nowrap;
+            }
+            .tt a
+            {
+                color:var(--c);
+                text-decoration:none;
+            }
+            .sec .tt
+            {
+                color:var(--c);
+                font-weight:600;
+            }
+            .sec .tt .tr
+            {
+                font-weight:400;
+            }
+            .sub .tt a
+            {
+                color:var(--fg);
+            }
+            .sub .id
+            {
+                color:var(--dim);
+            }
+            .tt a:hover
+            {
+                text-decoration:underline;
+            }
+            .kwc
+            {
+                color:var(--dim);
+                font-size:13px;
+            }
+            mark
+            {
+                background:#3b2f00;
+                color:var(--y);
+                border-radius:2px;
+            }
+            .empty
+            {
+                color:var(--dim);
+                padding:12px 4px;
+            }
+            .fort
+            {
+                margin:6px 0 0;
+                white-space:pre-wrap;
+            }
+            .cur
+            {
+                display:inline-block;
+                width:8px;
+                height:1em;
+                background:var(--ac);
+                vertical-align:text-bottom;
+                animation:b 1s steps(2) infinite;
+            }
+            @keyframes b
+            {
+                50%
+                {
+                    opacity:0;
+                }
+            }
+            .status
+            {
+                position:fixed;
+                left:0;
+                right:0;
+                bottom:0;
+                z-index:10;
+                display:flex;
+                gap:16px;
+                align-items:center;
+                padding:6px 16px;
+                background:var(--panel2);
+                border-top:1px solid var(--line);
+                font-size:12.5px;
+                color:var(--dim);
+                user-select:none;
+                pointer-events:none;
+            }
+            .status a
+            {
+                color:inherit;
+                text-decoration:none;
+                pointer-events:auto;
+            }
+            .status .badge
+            {
+                background:var(--ac);
+                color:var(--bg);
+                font-weight:700;
+                padding:0 10px;
+                border-radius:3px;
+                letter-spacing:0.15em;
+            }
+            .status .sp
+            {
+                flex:1;
+            }
+            .status .pulse
+            {
+                color:var(--ac);
+                animation:pl 2s ease-in-out infinite;
+            }
+            .status #spin
+            {
+                color:var(--ac);
+                display:inline-block;
+                width:1em;
+                text-align:center;
+            }
+            @keyframes pl
+            {
+                50%
+                {
+                    opacity:0.25;
+                }
+            }
+            @media (max-width:760px)
+            {
+                .kwc,
+                th.kh
+                {
+                    display:none;
+                }
+                .body
+                {
+                    padding:16px;
+                }
+            }
+            @media (prefers-reduced-motion:reduce)
+            {
+                .cur,
+                .status .pulse
+                {
+                    animation:none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="term" id="term">
+            <div class="bar"><i></i><i></i><i></i><span>~/books/algorithms — bash</span></div>
+            <div class="body">
+                <pre class="ascii">
+    _    _     ____  ___  ____  ___ _____ _   _ __  __ ____
+   / \  | |   / ___|/ _ \|  _ \|_ _|_   _| | | |  \/  / ___|
+  / _ \ | |  | |  _| | | | |_) || |  | | | |_| | |\/| \___ \
+ / ___ \| |_ | |_| | |_| |  _ < | |  | | |  _  | |  | |___) |
+/_/   \_\_____\____|\___/|_| \_\___| |_| |_| |_|_|  |_|____/
+                </pre>
+                <div id="boot"></div>
+                <div id="main" class="hidden">
+                    <div class="pr">$ <b>cat</b> README.md</div>
+                    <div class="out">
+                        <span class="kw">title</span>: <span class="str">"Algorithms: An Outline"</span><br />
+                        <span class="kw">author</span>: <span class="str">"<a href="https://realjarrettzhang.github.io/Resume/" target="_blank" rel="noopener">Jarrett Zhang</a>"</span><br/>
+                        <span class="kw">edition</span>: <span class="str" id="edition"></span>
+                    </div>
+                    <div class="resume" id="resume"></div>
+                    <div class="pr">$ <b>tree</b> chapters/ <span class="dim">| grep -i</span></div>
+                    <div class="tools">
+                        <input id="q" placeholder="filter" autocomplete="off"/>
+                        <button id="clr">clear</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Title</th>
+                                <th class="kh">Keywords</th>
+                            </tr>
+                        </thead>
+                        <tbody id="toc"></tbody>
+                    </table>
+                    <div class="pr" style="margin-top: 24px">$ <b>fortune</b></div>
+                    <div class="fort" id="fort"></div>
+                    <div class="pr" style="margin-top: 18px">$ <span class="cur"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="status">
+            <span class="badge">ALGO</span>
+            <span><span class="pulse">●</span> online</span>
+            <span class="sp"></span>
+            <span><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC-BY-NC-SA-4.0</a></span>
+            <span id="spin">⠋</span>
+        </div>
+        <script>
+            const EDITION={number:1,year:2026};
+            const ORDINALS=['First','Second','Third','Fourth','Fifth','Sixth','Seventh','Eighth','Ninth'];
+            const BOOK=
+            [
+                {
+                    title:'Mathematics',
+                    sections:
+                    [
+                        {
+                            title:'Number Theory',
+                            subsections:
+                            [
+                                {title:'Factor',keywords:'Pollard\'s Rho Algorithm, Euclidean Algorithm'},
+                                {title:'Congruence',keywords:'Euler Totient Function, Chinese Remainder Theorem, Baby-Step Giant-Step Algorithm'},
+                                {title:'Prime',keywords:'Fermat/Miller–Rabin Primality Test, Eratosthenes/Linear Sieve'},
+                                {title:'Inversion',keywords:''}
+                            ]
+                        },
+                        {title:'Linear Programming',keywords:'Simplex Algorithm'},
+                        {title:'Numerical Analysis',keywords:'Lagrange/Newton Polynomial, Adaptive Simpson Integration, Newton–Raphson Iteration'},
+                        {title:'Randomized Algorithm',keywords:'Simulated Annealing, Differential Evolution'},
+                        {title:'Game Theory',keywords:'Sprague–Grundy Function'}
+                    ]
+                }
+            ];
+            const QUOTES=
+            [
+                ['Premature optimization is the root of all evil.','Donald Knuth'],
+                ['Simplicity is prerequisite for reliability.','Edsger W. Dijkstra'],
+                ['Talk is cheap. Show me the code.','Linus Torvalds'],
+                ['Programs must be written for people to read.','Abelson & Sussman'],
+                ['Beware of bugs in the above code; I have only proved it correct, not tried it.','Donald Knuth']
+            ];
+            const byId=id=>document.getElementById(id);
+            const ROMAN_NUMERALS=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+            const ESCAPE_MAP={'&':'&amp;','<':'&lt;','>':'&gt;'};
+            const escapeHtml=text=>text.replace(/[&<>]/g,character=>ESCAPE_MAP[character]);
+            const store=
+            {
+                get(key,defaultValue)
+                {
+                    try
+                    {
+                        const value=localStorage.getItem(key);
+                        return value==null?defaultValue:JSON.parse(value)
+                    }
+                    catch(error) {return defaultValue}
+                },
+                set(key,value)
+                {
+                    try
+                    {
+                        localStorage.setItem(key,JSON.stringify(value))
+                    }
+                    catch(error) {}
+                }
+            };
+            const tocBody=byId('toc'),filterInput=byId('q');
+            const collapsedChapters=new Set();
+            let selectedIndex=0;
+            const totalChapters=BOOK.length;
+            const totalSections=BOOK.reduce((sum,chapter)=>sum+chapter.sections.length,0);
+            const totalSubsections=BOOK.reduce((sum,chapter)=>sum+chapter.sections.reduce((subtotal,section)=>subtotal+(section.subsections||[]).length,0),0);
+            const leafHref=(...names)=>'./'+names.map(encodeURIComponent).join('/')+'.html';
+            const getRows=()=>[...tocBody.querySelectorAll('tr.r')];
+            function highlight(text,keyword)
+            {
+                text=escapeHtml(text);
+                if(!keyword) return text;
+                const index=text.toLowerCase().indexOf(keyword);
+                return index<0?text:text.slice(0,index)+'<mark>'+text.slice(index,index+keyword.length)+'</mark>'+text.slice(index+keyword.length);
+            }
+            function render()
+            {
+                const keyword=filterInput.value.trim().toLowerCase();
+                const matches=text=>keyword&&text.toLowerCase().includes(keyword);
+                const subsectionMatched=subsection=>matches(subsection.title)||matches(subsection.keywords);
+                let html='';
+                BOOK.forEach((chapter,chapterIndex)=>
+                {
+                    const chapterNumber=chapterIndex+1;
+                    const chapterMatched=matches(chapter.title);
+                    let rowsHtml='',shownCount=0;
+                    chapter.sections.forEach((section,sectionIndex)=>
+                    {
+                        const subsections=section.subsections||[];
+                        const isLeafSection=!subsections.length;
+                        const sectionMatched=matches(section.title)||(isLeafSection&&matches(section.keywords));
+                        const showAll=!keyword||chapterMatched||sectionMatched;
+                        if(!showAll&&!subsections.some(subsectionMatched)) return;
+                        shownCount++;
+                        const isLastSection=sectionIndex===chapter.sections.length-1;
+                        const sectionNumber=`${chapterNumber}.${sectionIndex+1}`;
+                        const href=isLeafSection?leafHref(chapter.title,section.title):'';
+                        const sectionLabel=isLeafSection?`<a href="${href}">${highlight(section.title,keyword)}</a>`:highlight(section.title,keyword);
+                        rowsHtml+=`<tr class="r sec"${isLeafSection?` data-href="${href}" data-title="${escapeHtml(section.title)}"`:''}>
+                        <td class="id">${sectionNumber}</td>
+                        <td class="tt"><span class="tr">${isLastSection?'└── ':'├── '}</span>${sectionLabel}</td>
+                        <td class="kwc">${isLeafSection?highlight(section.keywords,keyword):''}</td></tr>`;
+                        subsections.forEach((subsection,subsectionIndex)=>
+                        {
+                            if(!showAll&&!subsectionMatched(subsection)) return;
+                            const isLastSubsection=subsectionIndex===subsections.length-1;
+                            const trunk=isLastSection?'    ':'│   ';
+                            const branch=isLastSubsection?'└─ ':'├─ ';
+                            const subsectionHref=leafHref(chapter.title,section.title,subsection.title);
+                            rowsHtml+=`<tr class="r sub" data-href="${subsectionHref}" data-title="${escapeHtml(subsection.title)}">
+                            <td class="id">${sectionNumber}.${subsectionIndex+1}</td>
+                            <td class="tt"><span class="tr">${trunk}${branch}</span><a href="${subsectionHref}">${highlight(subsection.title,keyword)}</a></td>
+                            <td class="kwc">${highlight(subsection.keywords,keyword)}</td></tr>`;
+                        });
+                    });
+                    if(!shownCount) return;
+                    const isOpen=keyword?true:!collapsedChapters.has(chapterIndex);
+                    html+=`<tr class="r chap" data-chapter-index="${chapterIndex}">
+                    <td colspan="3">
+                    <span class="tg">${isOpen?'▾':'▸'}</span><span class="roman">Chapter ${ROMAN_NUMERALS[chapterIndex]}</span>${highlight(chapter.title,keyword)}</td></tr>`;
+                    if(isOpen) html+=rowsHtml;
+                });
+                tocBody.innerHTML=html||'<tr><td colspan="3" class="empty">No matches.</td></tr>';
+                const allRows=getRows();
+                if(selectedIndex>=allRows.length) selectedIndex=Math.max(0,allRows.length-1);
+                updateSelection();
+            }
+            function updateSelection(){getRows().forEach((row,index)=>row.classList.toggle('sel',index===selectedIndex))}
+            function visit(row)
+            {
+                const href=row.dataset.href;
+                if(!href) return;
+                store.set('algo-last',{href,title:row.dataset.title});
+            }
+            function showResume()
+            {
+                const lastVisit=store.get('algo-last',null);
+                byId('resume').innerHTML=lastVisit&&lastVisit.title?
+                `<span class="pr">$ <b>./resume</b></span>`+
+                `<span class="dim">→</span> <a href="${escapeHtml(lastVisit.href)}">${escapeHtml(lastVisit.title)}</a>`:'';
+            }
+            tocBody.addEventListener('click',event=>
+            {
+                const row=event.target.closest('tr.r');
+                if(!row) return;
+                selectedIndex=getRows().indexOf(row);
+                if(row.classList.contains('chap'))
+                {
+                    if(!filterInput.value.trim())
+                    {
+                        const chapterIndex=+row.dataset.chapterIndex;
+                        collapsedChapters.has(chapterIndex)?collapsedChapters.delete(chapterIndex):collapsedChapters.add(chapterIndex);
+                        render();
+                    }
+                    else updateSelection();
+                    return;
+                }
+                visit(row);
+            });
+            tocBody.addEventListener('mouseover',event=>
+            {
+                const row=event.target.closest('tr.r');
+                if(!row) return;
+                const index=getRows().indexOf(row);
+                if(index!==selectedIndex) {selectedIndex=index;updateSelection()}
+            });
+            byId('clr').onclick=()=>{filterInput.value='';collapsedChapters.clear();selectedIndex=0;render();filterInput.focus()};
+            filterInput.addEventListener('input',()=>{selectedIndex=0;render()});
+            if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+            {
+                const spinnerFrames='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+                let frameIndex=0;
+                setInterval(()=>{byId('spin').textContent=spinnerFrames[frameIndex=(frameIndex+1)%spinnerFrames.length]},100);
+            }
+            const editionNumber=Math.min(9,Math.max(1,EDITION.number|0));
+            const editionText=`${ORDINALS[editionNumber-1]} Edition · ${EDITION.year}`;
+            const biosVersion=`v${editionNumber}.0`;
+            byId('edition').textContent=`"${editionText}"`;
+            const BOOT_LINES=
+            [
+                `BIOS algorithms-book ${biosVersion}`,
+                `<span class="ok">[ OK ]</span> mounting chapters ........ ${totalChapters} chapters`,
+                `<span class="ok">[ OK ]</span> indexing sections ......... ${totalSections} sections`,
+                `<span class="ok">[ OK ]</span> indexing subsections ...... ${totalSubsections} subsections`,
+                `<span class="ok">[ OK ]</span> loading license ........... CC BY-NC-SA 4.0`,
+                'Initialization complete.'
+            ];
+            let bootTimers=[],isBooted=false;
+            function finishBoot()
+            {
+                if(isBooted) return;
+                isBooted=true;
+                bootTimers.forEach(clearTimeout);
+                byId('boot').remove();
+                byId('main').classList.remove('hidden');
+                try {sessionStorage.setItem('algo-booted','1')} catch(error) {}
+            }
+            function boot()
+            {
+                let hasSeen=false;
+                try {hasSeen=sessionStorage.getItem('algo-booted')==='1'} catch(error) {}
+                if(hasSeen||matchMedia('(prefers-reduced-motion:reduce)').matches) {finishBoot(); return}
+                BOOT_LINES.forEach((line,index)=>
+                {
+                    bootTimers.push(setTimeout(()=>byId('boot').insertAdjacentHTML('beforeend','<div>'+line+'</div>'),index*170));
+                });
+                bootTimers.push(setTimeout(finishBoot,BOOT_LINES.length*170+750));
+                addEventListener('click',finishBoot,{once:true});
+            }
+            const quote=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+            byId('fort').innerHTML=`<q>${escapeHtml(quote[0])}</q>   <span class="dim">— ${escapeHtml(quote[1])}</span>`;
+            render();
+            showResume();
+            boot();
+        </script>
+    </body>
+</html>
