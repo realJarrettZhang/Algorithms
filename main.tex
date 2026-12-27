@@ -1,0 +1,567 @@
+\documentclass[12pt]{report}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{lipsum}
+\usepackage{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{indentfirst}
+\usepackage{hyperref}
+\usepackage{newpxtext}
+\usepackage{lstautogobble}
+
+\lstset
+{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\bfseries,
+    commentstyle=\color[gray]{0.45},
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
+    breaklines=true,
+    captionpos=t,
+    frame=tb,
+    framerule=0.6pt,
+    framesep=5pt,
+    autogobble=true,
+    belowskip=\bigskipamount
+}
+\geometry{scale=0.8}
+\setlength{\parindent}{2em}
+\hypersetup{colorlinks=true,hidelinks}
+\patchcmd{\part}{\thispagestyle{plain}}{\thispagestyle{empty}}{}{}
+\title{\Huge\textbf{Algorithms: An Outline}}
+\author{Jarrett Zhang}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\part{Design Paradigm}
+    \chapter{Divide and Conquer}
+    \chapter{Greedy}
+    \chapter{Search}
+    \chapter{Dynamic Programming}
+\part{Mathematics}
+    \chapter{Number Theory}
+        \section{Factor}
+            \subsection{Integer Factorization}
+                \par The \textbf{Fundamental Theorem of Arithmetic} states that any positive integer greater than $1$ can be uniquely factored into a product of finitely many primes
+                \begin{equation}
+                    n=p_1^{c_1}p_2^{c_2}\cdots p_m^{c_m}
+                \end{equation}
+                \par Where $c_i \in \mathbb{N}_+$ and each $p_i$ is a prime.
+                \par To obtain the \textbf{Prime Factorization} of $n$, one may apply \textbf{Trial Division}. Enumerate each integer $d$ from $2$ to $\left\lfloor\sqrt{n}\right\rfloor$. If $d \mid n$, repeatedly divide out all factors of $d$ from $n$ and record their multiplicities. Because any composite factor will have been removed before being reached in enumeration, the method yields the valid prime factorization.
+                \begin{lstlisting}[language=Python,caption=Trial Division]
+                    # O[sqrt(n)]
+                    def factorize(n):
+                        res,p=[],2
+                        while p*p<=n:
+                            if n%p==0:
+                                cnt=0
+                                while n%p==0:
+                                    n//=p
+                                    cnt+=1
+                                res.append((p,cnt))
+                            p+=1 if p==2 else 2
+                        if n>1: res.append((n,1))
+                        return res
+                \end{lstlisting}
+                \par Let $p$ be a prime factor of composite $n$ and consider the pseudorandom sequence $x_{k+1}=(x_k^2-1)\bmod n$ with a random seed $x_1$. Since the sequence takes at most $p$ distinct values modulo $p$, heuristically, a collision $x_i\equiv x_j\pmod p$ is expected within $O(\sqrt p)$ iterations. Then $p\mid\gcd(|x_i-x_j|,n)$, which yields a nontrivial factor of $n$ unless the $\gcd$ equals $n$; in the latter case the seed is resampled. Collisions are detected by comparing the current term with a single checkpoint updated at steps $2,4,8,\dots$, hence only $O(1)$ memory is required.
+                \begin{lstlisting}[language=Python,caption=Pollard's Rho Factorization]
+                    def pollard_rho(n):
+                        if n%2==0: return 2
+                        while True:
+                            x=y=random.randint(1,n-1)
+                            for i in itertools.count(2):
+                                x=(x*x-1)%n
+                                if (d:=math.gcd(y-x,n))!=1: break
+                                if (i&(i-1))==0: y=x
+                            if d!=n: return d
+                    def factorize(n):
+                        def generate(n):
+                            if n<2: return
+                            if is_prime(n): yield n
+                            else:
+                                d=pollard_rho(n)
+                                yield from generate(d)
+                                yield from generate(n//d)
+                        return sorted(collections.Counter(generate(n)).items())
+                \end{lstlisting}
+            \subsection{Greatest Common Divisor}
+                \par The most commonly used algorithm for computing the greatest common divisors is the \textbf{Euclidean Algorithm}, $\gcd(a,b) = \gcd(b, a \bmod b)$, with time complexity $O[\log\min(a,b)]$
+                \begin{lstlisting}[language=Python,caption=Euclidean Algorithm]
+                    def gcd(a,b): return gcd(b,a%b) if b else abs(a)
+                \end{lstlisting}
+                \par By extending the Euclidean algorithm, we may solve for integers $x$ and $y$ such that $\gcd(a,b) = ax + by$. Perform the following recursive computation
+                \begin{equation}
+                    \gcd(b, a \bmod b) = b x' + (a \bmod b) y'
+                \end{equation}
+                \par This may be rewritten as
+                \begin{equation}
+                    \begin{aligned}
+                        \gcd(a,b)&=bx'+\left(a - b \left\lfloor \frac{a}{b} \right\rfloor\right) y' \\
+                        &= a y' + b\left(x' - \left\lfloor \frac{a}{b} \right\rfloor y'\right)
+                    \end{aligned}
+                \end{equation}
+                \par Thus, we obtain the solution:
+                \begin{equation}
+                    \begin{cases}
+                        x = y' \\
+                        y = \displaystyle x' - \left\lfloor \frac{a}{b} \right\rfloor y'
+                    \end{cases}
+                \end{equation}
+                \begin{lstlisting}[language=Python,caption=Extended Euclidean Algorithm]
+                    def exgcd(a,b):
+                        if b==0: return a,1,0
+                        d,x,y=exgcd(b,a%b)
+                        return d,y,x-(a//b)*y
+                \end{lstlisting}
+        \section{Congruence}
+            \subsection{Modular Arithmetic}
+                \par In \textbf{the Set of Equivalence Classes Modulo} $n$, $\mathbb{Z}/n\mathbb{Z}=\{a+n\mathbb{Z}\mid a\in\mathbb{Z}\}=\{[a]_n\mid 0\leqslant a\leqslant n-1\}$, define addition and multiplication modulo $n$
+                \begin{equation}
+                    \begin{gathered}\relax
+                        [a]_n+[b]_n=[a+b]_n\\
+                        [a]_n\times[b]_n=[a\times b]_n
+                    \end{gathered}
+                \end{equation}
+                \par The structure $(\mathbb{Z}/n\mathbb{Z}, +)$ forms a \textbf{Finite Abelian Group} of order $n$. Similarly, $((\mathbb{Z}/n\mathbb{Z})^\times,\times)$ is also a finite abelian group, whose elements are all classes in $\mathbb{Z}/n\mathbb{Z}$ represented by integers $a$ coprime to $n$
+                \begin{equation}
+                    (\mathbb{Z}/n\mathbb{Z})^\times=\{[a]_n\in\mathbb{Z}/n\mathbb{Z}\mid\gcd(a,n)=1\}
+                \end{equation}
+                \par $|(\mathbb{Z}/n\mathbb{Z})^\times|=\varphi(n)$, the \textbf{Euler Totient Function}
+                \begin{equation}
+                    \varphi(n)=n\times\prod_{\text{prime}\ p\mid n}\left(1-\frac1p\right)
+                \end{equation}
+                \begin{lstlisting}[language=Python,caption=Euler Totient by Factorization]
+                    # Factorization-based computation of phi(n)
+                    def phi(n):
+                        val,p=n,2
+                        while p*p<=n:
+                            if n%p==0:
+                                val-=val//p
+                                while n%p==0: n//=p
+                            p+=1
+                        if n>1: val-=val//n
+                        return val
+                \end{lstlisting}
+                \begin{lstlisting}[language=Python,caption=Euler Totient Sieve]
+                    # O(nloglog n) sieve method
+                    def phiTable(n):
+                        phi=[0]*(n+1)
+                        if n>=1: phi[1]=1
+                        for i in range(2,n+1):
+                            if phi[i]==0:
+                                for j in range(i,n+1,i):
+                                    if phi[j]==0: phi[j]=j
+                                    phi[j]-=phi[j]//i
+                        return phi
+                \end{lstlisting}
+                \par A nonempty closed subset of a finite group is a \textbf{Subgroup}. Thus, subgroups may be generated via closure. For a group $(S, \oplus)$ and any element $a \in S$
+                \begin{equation}
+                    \begin{gathered}
+                        a^{(k)}=\bigoplus_{i=1}^ka=\underbrace{a\oplus a\oplus\cdots\oplus a}_k\\
+                        \langle a \rangle:=\{a^{(k)}\mid k\geqslant1\}
+                    \end{gathered}
+                \end{equation}
+                \par The size of the generated subgroup $(\langle a\rangle, \oplus)$ equals the \textbf{Order} of the generator $a$
+                \begin{equation}
+                    |\langle a \rangle|=\text{ord}(a):=\min\{k\in\mathbb{N}_+\mid a^{(k)}=a^{(0)}\}
+                \end{equation}
+            \subsection{Linear Congruence}
+                \par For any positive integers $a$ and $n$, in $\mathbb{Z}/n\mathbb{Z}$ we have $a^{(k)} = ka \bmod n$, and
+                \begin{equation}
+                    \begin{gathered}
+                        \langle a \rangle=\langle\gcd(a,n)\rangle=\{0,\gcd(a,n),2\gcd(a,n),\cdots,n-\gcd(a,n)\}\\
+                        |\langle a \rangle|=n/\gcd(a,n)
+                    \end{gathered}
+                \end{equation}
+                \par By Bezout's identity, there exist $x^\prime$ and $y^\prime$ such that $\gcd(a,n)=ax^\prime+ny^\prime$. The congruence $ax\equiv b\pmod n$ is solvable if and only if $\gcd(a,n)\mid b$. In that case, it has exactly $\gcd(a,n)$ distinct solutions modulo $n$
+                \begin{equation}
+                    x_i=\frac{bx^\prime+in}{\gcd(a,n)}\bmod n
+                    \qquad i=0,1,\cdots,\gcd(a,n)-1
+                \end{equation}
+                \begin{lstlisting}[language=Python,caption=Linear Congruence Solver]
+                    # O[logn+gcd(a,n)]
+                    def solve_linear_congruence(a,b,n):
+                        a,b=a%n,b%n
+                        d,x,_=exgcd(a,n)
+                        if b%d: return []
+                        n//=d
+                        return [(b//d)*x%n+i*n for i in range(d)]
+                \end{lstlisting}
+            \subsection{Chinese Remainder Theorem}
+                \par Let $n = n_1 n_2 \cdots n_k$ with $n_i$ pairwise coprime. For any $a\in\mathbb{Z}/n\mathbb{Z}$, define $a_i = a \bmod n_i \in \mathbb{Z}/n_i\mathbb{Z}$. There is a bijection:
+                \begin{equation}
+                    a\leftrightarrow(a_1,a_2,\cdots,a_k)
+                \end{equation}
+                \par Algebraically,
+                \begin{equation}
+                    \mathbb{Z}/n\mathbb{Z}\cong\prod_{i=1}^k\mathbb{Z}/n_i\mathbb{Z}
+                \end{equation}
+                \par For a \textbf{System of Linear Congruences}
+                \begin{equation}
+                    \left\{\begin{matrix}
+                        x\equiv a_1\pmod{n_1}\\
+                        x\equiv a_2\pmod{n_2}\\
+                        \vdots\\
+                        x\equiv a_k\pmod{n_k}
+                    \end{matrix}\right.
+                \end{equation}
+                \par With pairwise coprime $n_i$, the solution is obtained as follows:
+                \begin{itemize}
+                    \item Compute $n=n_1n_2\cdots n_k$
+                    \item For each $i$
+                    \begin{itemize}
+                        \item Compute $m_i=n/n_i$
+                        \item Compute the modular inverse $m_i^{-1}\pmod{n_i}$
+                        \item Compute $c_i=m_im_i^{-1}$
+                    \end{itemize}
+                    \item The solution is $x\equiv\sum_{i=1}^ka_ic_i\pmod n$
+                \end{itemize}
+                \begin{lstlisting}[language=Python,caption=Chinese Remainder Theorem]
+                    def crt(k,a,n):
+                        prod,res=1,0
+                        for i in range(k):
+                            prod*=n[i]
+                        for i in range(k):
+                            m=prod//n[i]
+                            _,inv,_=exgcd(m,n[i])
+                            res+=a[i]*m*inv
+                        return res%prod
+                \end{lstlisting}
+            \subsection{Modular Exponentiation}
+                \par \textbf{Euler's Theorem} states that for any integer $n > 1$
+                \begin{equation}
+                    \forall a\in(\mathbb{Z}/n\mathbb{Z})^\times,a^{\varphi(n)}\equiv1\pmod n
+                \end{equation}
+                \par For a prime $p$, this gives \textbf{Fermat's Little Theorem}
+                \begin{equation}
+                    \forall a\in(\mathbb{Z}/p\mathbb{Z})^\times,a^{p-1}\equiv1\pmod p
+                \end{equation}
+                \par Euler's theorem can be extended to compute $a^k\bmod n$ for arbitrary $a,n$
+                \begin{equation}
+                    a^k=\begin{cases}
+                        a^{k\bmod\varphi(n)}&\gcd(a,n)=1\\
+                        a^k&\gcd(a,n)\ne1,k<\varphi(n)\\
+                        a^{k\bmod\varphi(n)+\varphi(n)}&\gcd(a,n)\ne1,k\geqslant\varphi(n)
+                    \end{cases}\pmod n
+                \end{equation}
+                \par If $\text{ord}(g)=|(\mathbb{Z}/n\mathbb{Z})^\times|$, then generator $g$ is called a \textbf{Primitive Root}, and $(\mathbb{Z}/n\mathbb{Z})^\times$ is cyclic. Primitive roots modulo $n$ exist if and only if $n=1,2,4,p^e,2p^e$ where $p$ is an odd prime and $e\in\mathbb{N}_+$. The number of primitive roots is $\varphi(\varphi(n))$
+                \par If $g$ is a primitive root of $(\mathbb{Z}/n\mathbb{Z})^\times$, then for any $a\in (\mathbb{Z}/n\mathbb{Z})^\times$ there exists $\text{ind}_g(a)$ such that $g^{\text{ind}_g(a)}\equiv a\pmod n$. This $\text{ind}_g(a)$ is the \textbf{Discrete Logarithm} of $a$, modulo $n$, to the base $g$
+                \begin{equation}
+                    x\equiv y\pmod{\varphi(n)}\Leftrightarrow g^x\equiv g^y\pmod{n}
+                \end{equation}
+                \par The \textbf{Baby-Step Giant-Step Algorithm} is a classic method for computing discrete logarithms. For $g^x\equiv a\pmod n$, set $x=i\lceil\sqrt{n}\rceil-j$. The equation becomes $g^{i\lceil\sqrt{n}\rceil}=ag^j$. For all $j$ in the range $0\sim\lceil\sqrt{n}\rceil-1$, store $ag^{j}\bmod n$ in a hash table. Then enumerate all $i$ in the range $0\sim\lceil\sqrt{n}\rceil$, compute $g^{i\lceil\sqrt{n}\rceil}\bmod n$, query the hash table for a matching value of $ag^j$, and update the solution accordingly.
+                \begin{lstlisting}[language=Python,caption=Baby-Step Giant-Step]
+                    # O[sqrt(n)] compute the smallest non-negative solution
+                    def baby_step_giant_step(g,a,n):
+                        a,t=a%n,math.isqrt(n)+1
+                        if a==1%n: return 0
+                        table,val={a:0},a
+                        for j in range(1,t):
+                            val=val*g%n
+                            table[val]=j
+                        g,val=pow(g,t,n),1
+                        for i in range(1,t+1):
+                            val=val*g%n
+                            j=table.get(val)
+                            if j is not None: return i*t-j
+                        return None
+                \end{lstlisting}
+                \par exBSGS...
+        \section{Prime}
+            \subsection{Density of Primes}
+                \par For real number $x>0$, let $\pi(x)$ denote the number of primes not exceeding $x$. It satisfies the estimate
+                \begin{equation}
+                    \lim_{x\rightarrow\infty}\frac{\pi(x)}{x/\ln x}=1
+                \end{equation}
+            \subsection{Primality Testing}
+                \par The simplest method is \textbf{Trial Division}: test whether any integer in $[2,\sqrt{n}]$ divides $n$, in $O(\sqrt{n})$ time.
+                \begin{lstlisting}[language=Python,caption=Trial Division]
+                    def is_prime(n):
+                        if n<4: return n>1
+                        if n%2==0 or n%3==0: return False
+                        return all(n%i and n%(i+2) for i in range(5,math.isqrt(n)+1,6))
+                \end{lstlisting}
+                \par Consider the converse of Fermat's little theorem. For a candidate $n$, choose several random bases $a\in\{2,\cdots,n-2\}$; if $a^{n-1}\equiv1\pmod n$ holds for all of them, declare $n$ prime. This is the \textbf{Fermat Primality Test}. Because of Carmichael numbers, its false-positive rate cannot be eliminated by adding more bases.
+                \begin{lstlisting}[language=Python,caption=Fermat Primality Test]
+                    def fermat(n,k=20):
+                        if n<4 or n%2==0: return n in (2,3)
+                        for _ in range(k):
+                            a=random.randint(2,n-2)
+                            if math.gcd(a,n)!=1 or pow(a,n-1,n)!=1:
+                                return False
+                        return True
+                \end{lstlisting}
+                \par We therefore invoke a consequence of \textbf{Hensel's lemma}: if $p$ is an odd prime and $e\geqslant1$, then
+                \begin{equation}
+                    x^2\equiv1\iff x\equiv\pm1\pmod{p^e}
+                \end{equation}
+                \par Taking $e=1$ and the contrapositive, if an odd integer $n>1$ has a nontrivial square root of 1 modulo $n$, then $n$ is composite. To test whether $a^{n-1}\equiv1\pmod n$, we write $n-1=2^t u$ with $t\geqslant1$ and $u$ odd, compute $x_0=a^u \bmod n$, and then squaring the result $t$ times successively.
+                \par Consider the sequence $\langle a^u, a^{2u},\dots,a^{2^{t-1}u},a^{n-1}\rangle$. Once a term equals $\pm 1$, all subsequent terms equal $1$. Hence exactly four cases arise:
+                \begin{itemize}
+                    \item $\langle\cdots,d\rangle$ with $d\ne 1$: $a$ is a witness to the compositeness of $n$ (by Fermat's little theorem)
+                    \item $\langle 1,1,\cdots,1\rangle$: $a$ is not a witness
+                    \item $\langle\cdots,-1,1,\cdots,1\rangle$: $a$ is not a witness
+                    \item $\langle\cdots,d,1,\cdots,1\rangle$ with $d\ne\pm 1$ (a nontrivial square root of $1$): $a$ is a witness
+                \end{itemize}
+                \par This is the \textbf{Miller--Rabin Test}. With $s$ bases, it runs in $O(s\log n)$ modular multiplications. For $n\in[1,2^{32})$, the bases $\{2,7,61\}$ suffice for a deterministic result.
+                \begin{lstlisting}[language=Python,caption=Miller-Rabin Test]
+                    base=[2,325,9375,28178,450775,9780504,1795265022]
+                    def miller_rabin(n):
+                        if n<3 or n%2==0: return n==2
+                        t=(n-1&1-n).bit_length()-1
+                        def witness(a):
+                            cur=pow(a,(n-1)>>t,n)
+                            if cur in (1,n-1): return False
+                            return all((cur:=cur*cur%n)!=n-1 for _ in range(t-1))
+                        return not any(witness(a) for a in base if a%n)
+                \end{lstlisting}
+            \subsection{Prime Sieves}
+                \par Given an integer $n$, find all primes in $[2,n]$.
+                \par The \textbf{Sieve of Eratosthenes} scans $x=2,3,\cdots,n$. If $x$ is unmarked when reached, no integer in $[2,x-1]$ divides it, so $x$ is prime; its multiples $2x,3x,\dots,\lfloor n/x\rfloor x$ are then marked as composite.
+                \begin{lstlisting}[language=Python,caption=Sieve of Eratosthenes]
+                    # O(nloglogn)
+                    def eratosthenes(n):
+                        if n<2: return []
+                        is_prime=[True]*(n+1)
+                        is_prime[0]=is_prime[1]=False
+                        for i in range(2,math.isqrt(n)+1):
+                            if is_prime[i]:
+                                # Multiples below i^2 were already marked in earlier iterations
+                                is_prime[i*i::i]=[False]*len(range(i*i,n+1,i))
+                        return [i for i in range(2,n+1) if is_prime[i]]
+                \end{lstlisting}
+                \par Even with the standard optimization (marking from $x^2$), the sieve of Eratosthenes still marks some composites more than once. The \textbf{Linear Sieve} avoids this: each composite $m$ is generated exactly once, as $m=xp$, where $p$ is the smallest prime factor of $m$.
+                \begin{lstlisting}[language=Python,caption=Linear Sieve]
+                    def linear_sieve(n):
+                        spf,primes=[0]*(n+1),[]
+                        for i in range(2,n+1):
+                            if spf[i]==0:
+                                spf[i]=i
+                                primes.append(i)
+                            for p in primes:
+                                if p>spf[i] or i*p>n: break
+                                spf[i*p]=p
+                        return primes,spf
+                \end{lstlisting}
+        \section{Inversion}
+    \chapter{Linear Programming}
+    \chapter{Randomized Algorithm}
+    \chapter{Computational Geometry}
+    \chapter{Game Theory}
+        \par Game theory studies the predicted and observed behaviors of rational agents engaged in competitive or adversarial interactions governed by specified rules, and seeks to characterize their optimal strategies. We focus on the \textbf{Impartial Combinatorial Game}, which is defined by following properties:
+        \begin{itemize}
+            \item Two players move alternately, and both possess complete information about the game.
+            \item At any point in the game, the set of legal moves depends solely on the current position.\footnote{Not on the player.}
+            \item The position space is finite, and no previously visited position will reappear.
+            \item A player who has no legal move on their turn loses.
+        \end{itemize}
+        \par Any impartial combinatorial game can be modeled as a directed acyclic graph $G=(V,E)$, where vertices represent game positions and directed edges correspond to legal moves. A complete position graph contains every reachable position and all possible transitions from the initial position.
+        \par Define the \textbf{Sprague–Grundy Function} $f(x)$ as:
+        \begin{equation}
+            f(x)=\min(\mathbb{N}\setminus\{f(y)\mid(x,y)\in E\})
+        \end{equation}
+        \par A position $x$ is losing for the player to move if and only if it has no successor positions, or all of its successors are winning positions. In such cases, clearly $f(x)=0$. Conversely, a position is winning if and only if it has at least one losing successor, in which case $f(x)>0$. As the game graph is acyclic, all game positions can be computed in reverse topological order.
+        \par Some games can be decomposed as the \textbf{Sum of Multiple Impartial Combinatorial Games}. Under this rule set, a move consists of choosing one ICG component and making a single legal move within it. The Sprague–Grundy value of the sum is equal to the \textbf{Bitwise XOR of the Sprague–Grundy Values} of the initial positions of all component games.
+\part{Data Structure}
+    \chapter{Associative Structures}
+    \chapter{Hierarchical Structures}
+    \chapter{Range Structures}
+\part{Graphs}
+    \chapter{Graph Traversal}
+        \section{Storage Structures}
+            \par An \textbf{Adjacency List} maintains, for each vertex, a list of all edges leaving that vertex.
+            \begin{lstlisting}[language=C++,caption=Adjacency List]
+                class adjacencyList
+                {
+                    private:
+                        int vertexSize;
+                        vector<pair<int,int>> *graph;
+                    public:
+                        adjacencyList(int vertexSize):
+                        vertexSize(vertexSize),graph(new vector<pair<int,int>>[vertexSize]){}
+                        void add_edge(int from,int to,int weight)
+                        {
+                            graph[from].emplace_back(to,weight);
+                        }
+                        template <typename accessFunction>
+                        void traverse(int vertex,accessFunction access)
+                        {
+                            for(auto &[to,weight]:graph[vertex])
+                            {
+                                access(to,weight);
+                            }
+                        }
+                };
+            \end{lstlisting}
+            \par It can also be implemented using static linked lists.
+            \begin{lstlisting}[language=C++,caption=Linked Adjacency List]
+                class linkedAdjacencyList
+                {
+                    private:
+                        struct node
+                        {
+                            int to,next;
+                            long long weight;
+                        }*edge;
+                        int *head,edgeCount=0;
+                    public:
+                        linkedAdjacencyList(int vertexSize,int edgeSize):
+                        edge(new node[edgeSize]),head(new int[vertexSize])
+                        {
+                            memset(head,-1,sizeof(int)*vertexSize);
+                        }
+                        void add_edge(int from,int to,long long weight)
+                        {
+                            edge[edgeCount]={to,head[from],weight};
+                            head[from]=edgeCount++;
+                        }
+                        template <typename accessFunction>
+                        void traverse(int vertex,accessFunction access)
+                        {
+                            for(int i=head[vertex];i!=-1;i=edge[i].next)
+                            {
+                                access(edge[i].to,edge[i].weight);
+                            }
+                        }
+                };
+            \end{lstlisting}
+        \section{Depth-First Traversal}
+            \par Depth-first traversal extends a single path as deeply as possible and, when no further extension is possible, to backtrack to the most recent branching point and explore the remaining paths. During the traversal, each vertex $x$ is recorded upon both entering and exiting the its recursion, as position denoted $l(x)$ and $r(x)$ in the resulting sequence. The interval $[l(x),r(x)]$ then corresponds exactly to the (depth-first) subtree rooted at $x$.
+            \begin{lstlisting}[language=C++,caption=Depth-First Traversal]
+                // O(n+m)
+                int* depthFirstTraverse(linkedAdjacencyList &graph)
+                {
+                    int *seq=new int[vertexSize<<1];
+                    bool *vis=new bool[vertexSize]();
+                    auto dfsHelper=[&,cnt=0](this auto &self,int now)->void
+                    {
+                        seq[cnt++]=now,vis[now]=true;
+                        graph.traverse(now,[&](int to,long long)
+                        {
+                            if(!vis[to]) self(to);
+                        });
+                        seq[cnt++]=now;
+                    };
+                    for(int i=0;i<vertexSize;i++)
+                    {
+                        if(!vis[i])
+                        {
+                            dfsHelper(i);
+                        }
+                    }
+                    delete[] vis;
+                    return seq;
+                }
+            \end{lstlisting}
+        \section{Topological Ordering}
+            \par Let $G=(V,E)$ be a directed graph with $|V|=n$. A \textbf{Topological Ordering} of $G$ is a bijection $\sigma: V \to \{1,2,\ldots,n\}$ such that $\sigma(x)<\sigma(y)$ for every edge $(x,y)\in E$. A directed graph is acyclic if and only if it admits a topological ordering.
+            \par In practice, such an ordering is obtained as a sequence of vertices by \textbf{Kahn's Algorithm}, which maintains the in-degree of every vertex and a set $S$ of vertices with in-degree $0$. It repeatedly removes an arbitrary vertex $x$ from $S$, appends it to the sequence, and deletes all edges $(x,y)$ leaving $x$. Any $y$ whose in-degree becomes $0$ joins $S$, and the process stops when $S$ is empty. If the resulting sequence contains fewer than $n$ vertices, then $G$ contains a cycle.
+            \begin{lstlisting}[language=C++,caption=Topological Ordering]
+                // O(n+m)
+                int* topological_sort(linkedAdjacencyList &graph)
+                {
+                    int* indegree=new int[vertexSize]();
+                    for(int i=0;i<vertexSize;i++)
+                    {
+                        graph.traverse(i,[&](int to,long long)
+                        {
+                            indegree[to]++;
+                        });
+                    }
+                    queue<int> q;
+                    for(int i=0;i<vertexSize;i++)
+                    {
+                        if(indegree[i]==0)
+                        {
+                            q.push(i);
+                        }
+                    }
+                    int cnt=0,*order=new int[vertexSize];
+                    while(!q.empty())
+                    {
+                        int current=q.front();q.pop();
+                        order[cnt++]=current;
+                        graph.traverse(current,[&](int to,long long)
+                        {
+                            if(--indegree[to]==0)
+                            {
+                                q.push(to);
+                            }
+                        });
+                    }
+                    delete[] indegree;
+                    if(cnt!=vertexSize)
+                    {
+                        delete[] order;
+                        return nullptr;
+                    }
+                    return order;
+                }
+            \end{lstlisting}
+            \par Alternatively, the sequence can be obtained via depth-first traversal by listing the vertices in reverse order of their recursive-call completion. This approach likewise runs in $O(n+m)$ time.
+            \par Define the reachability relation on a directed acyclic graph $G=(V,E)$ by $x\preceq y\Leftrightarrow\exists\mathop{\mathrm{path}}(x,y)$. Then $(V,\preceq)$ forms a partially ordered set, and a topological ordering is precisely a linear extension of this poset i.e. a total order $\leqslant$ satisfying $x\leqslant y\Leftarrow x\preceq y$. The topological ordering is unique if and only if $\preceq$ is itself a total order. Equivalently, $G$ contains a directed path that visits every vertex exactly once, that is, a \textbf{Hamiltonian path}.
+    \chapter{Spanning Tree}
+        \section{Minimum Spanning Tree}
+            \par Given an undirected, edge-weighted graph $G=(V,E)$, a spanning tree of $G$ is a connected acyclic subgraph that contains all $n$ vertices of $V$ and exactly $n-1$ edges of $E$. A spanning tree of minimum total edge weight is called a minimum spanning tree.
+            \par [Graphic Matroid...] greedy strategy: 
+            \par Maintain the invariant that $S$ is a subgraph of some minimum spanning tree. At each iteration, select an edge $(x,y)$ that is "safe" to add to $S$, in the sense that $S\cup\{(x,y)\}$ still satisfies the invariant. After $n-1$ iterations, $S$ forms a minimum spanning tree.
+            \par In \textbf{Kruskal's Algorithm}, $S$ is initially a forest with no edges, so each vertex of the given graph forms a singleton tree. The algorithm scans the edges in non-decreasing order of weight; an edge is added to $S$ if and only if it connects two distinct trees.
+            \begin{lstlisting}[language=C++,caption=Kruskal]
+                struct node
+                {
+                    int from,to;
+                    long long weight;
+                };
+                // O(mlogm)
+                long long kruskal(node edge[])
+                {
+                    int cnt=0;
+                    long long sum=0;
+                    sort(edge,edge+edgeSize,[](const node &a,const node &b)
+                    {
+                        return a.weight<b.weight;
+                    });
+                    disjointSet dsu(vertexSize);
+                    for(int i=0;cnt<vertexSize-1 and i<edgeSize;i++)
+                    {
+                        if(dsu.merge(edge[i].from,edge[i].to))
+                        {
+                            sum+=edge[i].weight;
+                            cnt++;
+                        }
+                    }
+                    return (cnt==vertexSize-1)?sum:-1;
+                }
+            \end{lstlisting}
+            \par Alternatively, the set $S$ in \textbf{Prim's Algorithm} is always a single tree grown from an arbitrary root. At each step, the algorithm adds to $S$ a minimum-weight edge connecting $S$ to a vertex\footnote{This vertex becomes part of $S$ as well.} outside $S$.
+            \begin{lstlisting}[language=C++,caption=Prim]
+                // O(n+mlogm)
+                long long prim(linkedAdjacencyList &graph)
+                {
+                    long long sum=0;
+                    bool *vis=new bool[vertexSize]();
+                    priority_queue<pair<long long,int>> q;
+                    int cnt=(q.emplace(0,0),0);
+                    while(!q.empty())
+                    {
+                        auto [d,now]=q.top();q.pop();
+                        if(vis[now]) continue;
+                        vis[now]=true,sum-=d,cnt++;
+                        graph.traverse(now,[&](int to,long long weight)
+                        {
+                            if(!vis[to]) q.emplace(-weight,to);
+                        });
+                    }
+                    delete[] vis;
+                    return cnt==vertexSize?sum:-1;
+                }
+            \end{lstlisting}
+        \section{Second-Best Minimum Spanning Tree}
+        \section{Bottleneck Spanning Tree}
+\part{Selected Topics}
+    \chapter{String}
+\end{document}
+
