@@ -503,6 +503,88 @@
             \end{lstlisting}
             \par Alternatively, the sequence can be obtained via depth-first traversal by listing the vertices in reverse order of their recursive-call completion. This approach likewise runs in $O(n+m)$ time.
             \par Define the reachability relation on a directed acyclic graph $G=(V,E)$ by $x\preceq y\Leftrightarrow\exists\mathop{\mathrm{path}}(x,y)$. Then $(V,\preceq)$ forms a partially ordered set, and a topological ordering is precisely a linear extension of this poset i.e. a total order $\leqslant$ satisfying $x\leqslant y\Leftarrow x\preceq y$. The topological ordering is unique if and only if $\preceq$ is itself a total order. Equivalently, $G$ contains a directed path that visits every vertex exactly once, that is, a \textbf{Hamiltonian path}.
+    \chapter{Tree Algorithms}
+        \section{Diameter}
+            \par In a tree, the diameter is defined as the maximum distance between any two vertices. If all edge weights are positive, the midpoints of all diameters coincide.
+            \par A diameter can be found in two traversals. Starting from an arbitrary vertex, one first locates a farest vertex $p$, which is guaranteed to be an endpoint of some diameter\footnote{This property relies on the assumption that all edge weights are non-negative.}. A second traversal then finds a vertex $q$ farthest from $p$, and the distance between $p$ and $q$ is the diameter.
+            \begin{lstlisting}[language=C++,caption=Double-Traversal Diameter Computation]
+                // O(n)
+                long long diameter(linkedAdjacencyList &tree)
+                {
+                    int far=0;
+                    long long best=0;
+                    auto dfs=[&](this auto &self,int now,int father,long long dist)->void
+                    {
+                        if(dist>best) best=dist,far=now;
+                        tree.traverse(now,[&](int to,long long weight)
+                        {
+                            if(to!=father) self(to,now,dist+weight);
+                        });
+                    };
+                    dfs(0,-1,0);
+                    dfs(far,-1,0);
+                    return best;
+                }
+            \end{lstlisting}
+            \par By contrast, dynamic programming applies to more general settings. Let $d(x)$ denote the length of the longest downward path starting at $x$. For each edge $(x, y, w)$ from $x$ to a child $y$, the state transition is
+            \begin{equation}
+                d(x)\leftarrow\max[d(x),d(y)+w]
+            \end{equation}
+            \par The longest path whose topmost vertex is $x$ is formed by joining the teo longest downward branches from $x$ through distinct children. It therefore suffices to update the answer immediately before updating $d(x)$:
+            \begin{equation}
+                \text{ans}\leftarrow\max[\text{ans},d(x)+d(y)+w]
+            \end{equation}
+            \begin{lstlisting}[language=C++,caption=DP-based Diameter Computation]
+                // O(n)
+                long long diameter(linkedAdjacencyList &tree)
+                {
+                    long long ans=0,*down=new long long[vertexSize]();
+                    auto dp=[&](this auto &self,int now,int father)->void
+                    {
+                        tree.traverse(now,[&](int to,long long weight)
+                        {
+                            if(to==father) return;
+                            self(to,now);
+                            ans=max(ans,down[now]+down[to]+weight);
+                            down[now]=max(down[now],down[to]+weight);
+                        });
+                    };
+                    dp(0,-1);
+                    delete[] down;
+                    return ans;
+                }
+            \end{lstlisting}
+        \section{Centroid}
+            \par For a vertex $x$ of a tree $T$, let $\mu(x)$ denote the maximum order of a connected component of $T-x$. A \textbf{Centroid} of $T$ is a vertex $p$ that minimizes $\mu$
+            \begin{equation}
+                p\in\arg\min\mu(x)
+            \end{equation}
+            \begin{lstlisting}[language=C++,caption=Centroid Computation]
+                pair<int,int> centroid(linkedAdjacencyList &tree)
+                {
+                    pair<int,int> ans(-1,-1);
+                    int *subSize=new int[vertexSize];
+                    auto dfs=[&](this auto &self,int now,int father)->void
+                    {
+                        int maxChild=0;
+                        subSize[now]=1;
+                        tree.traverse(now,[&](int to,long long)
+                        {
+                            if(to==father or ans.first!=-1) return;
+                            self(to,now);
+                            subSize[now]+=subSize[to];
+                            maxChild=max(maxChild,subSize[to]);
+                        });
+                        if(ans.first==-1 and max(maxChild,vertexSize-subSize[now])<=vertexSize/2)
+                        {
+                            ans={now,2*subSize[now]==vertexSize?father:-1};
+                        }
+                    };
+                    dfs(0,-1);
+                    delete[] subSize;
+                    return ans;
+                }
+            \end{lstlisting}
     \chapter{Spanning Tree}
         \section{Minimum Spanning Tree}
             \par Given an undirected, edge-weighted graph $G=(V,E)$, a spanning tree of $G$ is a connected acyclic subgraph that contains all $n$ vertices of $V$ and exactly $n-1$ edges of $E$. A spanning tree of minimum total edge weight is called a minimum spanning tree.
@@ -561,6 +643,13 @@
             \end{lstlisting}
         \section{Second-Best Minimum Spanning Tree}
         \section{Bottleneck Spanning Tree}
+    \chapter{Shortest Path}
+        \section{Single-Source Shortest Paths}
+        \section{All-Pairs Shortest Paths}
+    \chapter{Connectivity}
+    \chapter{Network Flow}
+    \chapter{Bipartite Graph}
+    \chapter{Classic Graph Models}
 \part{Selected Topics}
     \chapter{String}
 \end{document}
